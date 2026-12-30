@@ -1,0 +1,13 @@
+services:
+  spark:
+    build: .
+    network_mode: "service:kafka"
+    depends_on: [kafka]
+    volumes:
+      - .:/app
+      - spark-data:/app/data
+      - spark-jars:/root/.ivy2
+    command: python streaming/bronze.py
+volumes:
+  spark-data:
+  spark-jars:
