@@ -1,13 +1,38 @@
+x-job: &job
+  image: logmind-spark
+  pull_policy: never
+  volumes:
+    - .:/app
+    - spark-data:/app/data
+    - spark-jars:/root/.ivy2
+  restart: on-failure
+
 services:
   spark:
+    <<: *job
     build: .
+    pull_policy: build
     network_mode: "service:kafka"
     depends_on: [kafka]
+    command: python streaming/bronze.py
+  silver:
+    <<: *job
+    depends_on: [spark]
+    command: python streaming/silver.py
+  gold:
+    <<: *job
+    depends_on: [silver]
+    command: python streaming/gold.py
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "8000:8000"
     volumes:
       - .:/app
-      - spark-data:/app/data
-      - spark-jars:/root/.ivy2
-    command: python streaming/bronze.py
+      - spark-data:/app/data:ro
+
 volumes:
   spark-data:
   spark-jars:
